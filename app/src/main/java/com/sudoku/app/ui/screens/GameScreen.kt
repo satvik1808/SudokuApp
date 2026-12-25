@@ -11,11 +11,13 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.sudoku.app.HapticManager
+import com.sudoku.app.game.StatsStore
 import com.sudoku.app.game.CellState
 import com.sudoku.app.game.Difficulty
 import com.sudoku.app.game.GameEvent
@@ -78,6 +80,9 @@ fun GameScreen(
     LaunchedEffect(isComplete) { if (isComplete == true) HapticManager.victory() }
     LaunchedEffect(isGameOver) { if (isGameOver == true) HapticManager.gameOver() }
     LaunchedEffect(isTimeUp)   { if (isTimeUp   == true) HapticManager.gameOver() }
+
+    val ctx = LocalContext.current
+    LaunchedEffect(state?.isOver) { vm.takeResult()?.let { StatsStore.record(ctx, diff, it) } }
 
     state?.let { s ->
         if (s.isComplete) {

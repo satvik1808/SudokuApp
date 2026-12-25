@@ -22,6 +22,7 @@ data class GameState(
     val hintsUsed: Int = 0,
     val mistakeCount: Int = 0
 ) {
+    val isOver get() = isComplete || isGameOver || isTimeUp
     val isTimedMode get() = timeLimitSeconds > 0
     val remainingSeconds get() = (timeLimitSeconds - elapsedSeconds).coerceAtLeast(0)
     val remainingHints get() = (3 - hintsUsed).coerceAtLeast(0)

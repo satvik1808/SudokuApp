@@ -28,6 +28,7 @@ class GameViewModel : ViewModel() {
     private var timerJob: Job? = null
     private val undoStack = ArrayDeque<List<List<CellState>>>()
     private var started = false
+    private var resultTaken = false
 
     fun startGame(difficulty: Difficulty, timedMode: Boolean) {
         if (started) return
@@ -51,9 +52,17 @@ class GameViewModel : ViewModel() {
 
     fun newGame(difficulty: Difficulty, timedMode: Boolean) {
         started = false
+        resultTaken = false
         undoStack.clear()
         timerJob?.cancel()
         startGame(difficulty, timedMode)
+    }
+
+    /** The finished game, once only, so rotating the screen doesn't count it twice. */
+    fun takeResult(): GameState? {
+        val s = _state.value?.takeIf { it.isOver && !resultTaken } ?: return null
+        resultTaken = true
+        return s
     }
 
     private fun startTimer() {
@@ -62,7 +71,7 @@ class GameViewModel : ViewModel() {
             while (true) {
                 delay(1000)
                 _state.update { s ->
-                    if (s == null || s.isComplete || s.isPaused || s.isTimeUp) return@update s
+                    if (s == null || s.isOver || s.isPaused) return@update s
                     val elapsed = s.elapsedSeconds + 1
                     val timeUp = s.isTimedMode && elapsed >= s.timeLimitSeconds
                     s.copy(elapsedSeconds = elapsed, isTimeUp = timeUp)
@@ -77,7 +86,7 @@ class GameViewModel : ViewModel() {
 
     fun enterNumber(num: Int) {
         val s = _state.value ?: return
-        if (s.isComplete || s.isGameOver || s.isTimeUp) return
+        if (s.isOver) return
         val row = s.selectedRow; val col = s.selectedCol
         if (row < 0 || col < 0) return
         if (s.cells[row][col].isGiven) return
@@ -119,6 +128,7 @@ class GameViewModel : ViewModel() {
 
     fun eraseCell() {
         val s = _state.value ?: return
+        if (s.isOver) return
         val row = s.selectedRow; val col = s.selectedCol
         if (row < 0 || col < 0) return
         if (s.cells[row][col].isGiven) return
@@ -135,7 +145,7 @@ class GameViewModel : ViewModel() {
     }
 
     fun undo() {
-        if (undoStack.isEmpty()) return
+        if (undoStack.isEmpty() || _state.value?.isOver != false) return
         val prev = undoStack.removeLast()
         _state.update { it?.copy(cells = prev) }
     }
@@ -145,7 +155,7 @@ class GameViewModel : ViewModel() {
 
     fun useHint() {
         val s = _state.value ?: return
-        if (s.hintsUsed >= 3) return
+        if (s.isOver || s.hintsUsed >= 3) return
         val row = s.selectedRow; val col = s.selectedCol
         if (row < 0 || col < 0) return
         val cell = s.cells[row][col]

@@ -15,7 +15,7 @@ if ! command -v gradle &> /dev/null; then
 fi
 
 echo "Generating Gradle wrapper..."
-gradle wrapper --gradle-version 8.7
+gradle wrapper --gradle-version 9.1.0
 
 chmod +x gradlew
 
